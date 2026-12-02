@@ -70,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenLegalModal }) 
             <ul className="space-y-2 text-sm">
               <li>
                 <a
-                  href="/privacy"
+                  href={`${import.meta.env.BASE_URL}privacy`}
                   onClick={(e) => handleNav(e, '/privacy')}
                   className="hover:text-slate-900 hover:underline underline-offset-4"
                 >
@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenLegalModal }) 
               </li>
               <li>
                 <a
-                  href="/terms"
+                  href={`${import.meta.env.BASE_URL}terms`}
                   onClick={(e) => handleNav(e, '/terms')}
                   className="hover:text-slate-900 hover:underline underline-offset-4"
                 >
@@ -108,7 +108,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenLegalModal }) 
               </li>
               <li>
                 <a
-                  href="/about"
+                  href={`${import.meta.env.BASE_URL}about`}
                   onClick={(e) => handleNav(e, '/about')}
                   className="hover:text-slate-900 hover:underline underline-offset-4"
                 >
@@ -127,7 +127,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenLegalModal }) 
               </li>
               <li>
                 <a
-                  href="/admin"
+                  href={`${import.meta.env.BASE_URL}admin`}
                   onClick={(e) => handleNav(e, '/admin')}
                   className="hover:text-slate-900 hover:underline underline-offset-4"
                 >

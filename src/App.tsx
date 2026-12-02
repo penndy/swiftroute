@@ -9,7 +9,18 @@ import { TrackingView } from './components/TrackingView';
 import { formatTrackingId } from './utils/swiftroute';
 
 function parseRouteFromLocation(): AppRoute {
-  const pathname = window.location.pathname.toLowerCase();
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const queryRoute = new URLSearchParams(window.location.search).get('route');
+  if (queryRoute) {
+    if (queryRoute === '/admin') return '/admin';
+    if (queryRoute === '/privacy') return '/privacy';
+    if (queryRoute === '/terms') return '/terms';
+    if (queryRoute === '/about') return '/about';
+  }
+  const pathname = window.location.pathname
+    .toLowerCase()
+    .replace(basePath, '')
+    .replace(/\/+$/, '') || '/';
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return '/admin';
   if (pathname === '/privacy') return '/privacy';
   if (pathname === '/terms') return '/terms';
@@ -45,8 +56,9 @@ export function App() {
   }, []);
 
   const navigate = useCallback((nextRoute: AppRoute, hash?: string) => {
-    const url = hash ? `${nextRoute}#${hash}` : nextRoute;
-    window.history.pushState({}, '', url);
+    const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const appUrl = `${basePath}${nextRoute === '/' ? '/' : nextRoute}${hash ? `#${hash}` : ''}`;
+    window.history.pushState({}, '', appUrl);
     setRoute(nextRoute);
     if (nextRoute !== '/') {
       setTrackParam('');
@@ -66,7 +78,8 @@ export function App() {
 
   const handleInspectPublicTracking = useCallback((trackingId: string) => {
     const formatted = formatTrackingId(trackingId);
-    window.history.pushState({}, '', `/?track=${encodeURIComponent(formatted)}`);
+    const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+    window.history.pushState({}, '', `${basePath}/?track=${encodeURIComponent(formatted)}`);
     setTrackParam(formatted);
     setRoute('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });

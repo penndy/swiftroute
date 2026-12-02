@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>Redirecting...</title></head>
+  <body>
+    <script>
+      const base = '/swiftroute/';
+      const baseIndex = location.pathname.indexOf(base);
+      const route = baseIndex >= 0
+        ? location.pathname.slice(baseIndex + base.length)
+        : '';
+      location.replace(base + '?route=/' + encodeURIComponent(route) + location.search.replace('?', '&') + location.hash);
+    </script>
+  </body>
+</html>
