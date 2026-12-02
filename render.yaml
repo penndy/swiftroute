@@ -17,6 +17,6 @@ services:
       - key: SQLITE_DB_PATH
         value: /tmp/swiftroute.db
       - key: FRONTEND_ORIGINS
-        value: https://swiftroutelogistics.site.je
+        value: https://penndy.github.io
       - key: GEMINI_API_KEY
         sync: false
