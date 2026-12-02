@@ -1,0 +1,456 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'ziggypigy622@gmail.com';
+    }
+
+    function isActiveAdminDoc() {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.uid == request.auth.uid &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'dispatcher'];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || isActiveAdminDoc();
+    }
+
+    function isShipmentOwner(trackingId) {
+      return exists(/databases/$(database)/documents/shipments/$(trackingId)) &&
+        get(/databases/$(database)/documents/shipments/$(trackingId)).data.createdByUid == request.auth.uid;
+    }
+
+    function isShipmentOwnerAfter(trackingId) {
+      return existsAfter(/databases/$(database)/documents/shipments/$(trackingId)) &&
+        getAfter(/databases/$(database)/documents/shipments/$(trackingId)).data.createdByUid == request.auth.uid;
+    }
+
+    function canManageExistingShipment(trackingId) {
+      return isBootstrappedAdmin() || (isActiveAdminDoc() && isShipmentOwner(trackingId));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 120 &&
+        email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidTrackingId(trackingId) {
+      return trackingId is string && trackingId.size() == 12 && trackingId.matches('^[A-Z0-9]{12}$');
+    }
+
+    function isValidSubscriptionIdForUser(subscriptionId, uid) {
+      return subscriptionId is string &&
+        subscriptionId.size() >= 14 &&
+        subscriptionId.size() <= 128 &&
+        subscriptionId.matches('^[A-Z0-9]{12}_[a-zA-Z0-9_\\-]+$') &&
+        isValidId(uid) &&
+        subscriptionId == subscriptionId[0:12] + '_' + uid;
+    }
+
+    function isValidShipmentStatus(status) {
+      return status is string && status in [
+        'Order Created',
+        'Picked Up',
+        'In Transit at Hub',
+        'Out for Delivery',
+        'Delivered'
+      ];
+    }
+
+    function isValidServiceTier(tier) {
+      return tier is string && tier in [
+        'SwiftRoute Priority Ground',
+        'SwiftRoute Express Air',
+        'SwiftRoute Commercial Freight'
+      ];
+    }
+
+    function isValidMilestoneItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'status', 'hubCity', 'note', 'timestampIso']) &&
+        item.keys().hasOnly(['id', 'status', 'hubCity', 'note', 'timestampIso']) &&
+        isValidId(item.id) &&
+        isValidShipmentStatus(item.status) &&
+        item.hubCity is string && item.hubCity.size() >= 2 && item.hubCity.size() <= 100 &&
+        item.note is string && item.note.size() >= 1 && item.note.size() <= 240 &&
+        item.timestampIso is string &&
+        item.timestampIso.size() >= 10 &&
+        item.timestampIso.size() <= 40 &&
+        item.timestampIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*$');
+    }
+
+    function isValidMilestoneAt(milestones, idx) {
+      return milestones.size() <= idx || isValidMilestoneItem(milestones[idx]);
+    }
+
+    function isValidMilestoneRange0To4(milestones) {
+      return isValidMilestoneAt(milestones, 0) &&
+        isValidMilestoneAt(milestones, 1) &&
+        isValidMilestoneAt(milestones, 2) &&
+        isValidMilestoneAt(milestones, 3) &&
+        isValidMilestoneAt(milestones, 4);
+    }
+
+    function isValidMilestoneRange5To9(milestones) {
+      return isValidMilestoneAt(milestones, 5) &&
+        isValidMilestoneAt(milestones, 6) &&
+        isValidMilestoneAt(milestones, 7) &&
+        isValidMilestoneAt(milestones, 8) &&
+        isValidMilestoneAt(milestones, 9);
+    }
+
+    function isValidMilestoneRange10To14(milestones) {
+      return isValidMilestoneAt(milestones, 10) &&
+        isValidMilestoneAt(milestones, 11) &&
+        isValidMilestoneAt(milestones, 12) &&
+        isValidMilestoneAt(milestones, 13) &&
+        isValidMilestoneAt(milestones, 14);
+    }
+
+    function isValidMilestoneRange15To19(milestones) {
+      return isValidMilestoneAt(milestones, 15) &&
+        isValidMilestoneAt(milestones, 16) &&
+        isValidMilestoneAt(milestones, 17) &&
+        isValidMilestoneAt(milestones, 18) &&
+        isValidMilestoneAt(milestones, 19);
+    }
+
+    function isValidMilestoneRange20To24(milestones) {
+      return isValidMilestoneAt(milestones, 20) &&
+        isValidMilestoneAt(milestones, 21) &&
+        isValidMilestoneAt(milestones, 22) &&
+        isValidMilestoneAt(milestones, 23) &&
+        isValidMilestoneAt(milestones, 24);
+    }
+
+    function areAllMilestonesValid(milestones) {
+      return milestones is list &&
+        milestones.size() >= 1 &&
+        milestones.size() <= 25 &&
+        isValidMilestoneRange0To4(milestones) &&
+        isValidMilestoneRange5To9(milestones) &&
+        isValidMilestoneRange10To14(milestones) &&
+        isValidMilestoneRange15To19(milestones) &&
+        isValidMilestoneRange20To24(milestones);
+    }
+
+    function isValidPublicShipment(data, pathTrackingId) {
+      return data is map &&
+        data.keys().hasAll([
+          'trackingId',
+          'displayTrackingId',
+          'status',
+          'originCity',
+          'destinationCity',
+          'currentHub',
+          'estimatedDeliveryDate',
+          'serviceTier',
+          'milestones',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId',
+          'displayTrackingId',
+          'status',
+          'originCity',
+          'destinationCity',
+          'currentHub',
+          'estimatedDeliveryDate',
+          'serviceTier',
+          'milestones',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidTrackingId(data.trackingId) &&
+        data.trackingId == pathTrackingId &&
+        data.displayTrackingId is string &&
+        data.displayTrackingId.size() >= 12 &&
+        data.displayTrackingId.size() <= 14 &&
+        data.displayTrackingId.matches('^[A-Z0-9\\-]{12,14}$') &&
+        isValidShipmentStatus(data.status) &&
+        data.originCity is string && data.originCity.size() >= 2 && data.originCity.size() <= 80 &&
+        data.destinationCity is string && data.destinationCity.size() >= 2 && data.destinationCity.size() <= 80 &&
+        data.currentHub is string && data.currentHub.size() >= 2 && data.currentHub.size() <= 100 &&
+        data.estimatedDeliveryDate is string &&
+        data.estimatedDeliveryDate.size() == 10 &&
+        data.estimatedDeliveryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidServiceTier(data.serviceTier) &&
+        areAllMilestonesValid(data.milestones) &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateDetails(data, pathTrackingId) {
+      return data is map &&
+        data.keys().hasAll([
+          'trackingId',
+          'recipientName',
+          'recipientPhone',
+          'recipientEmail',
+          'streetAddress',
+          'internalDispatchNotes',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId',
+          'recipientName',
+          'recipientPhone',
+          'recipientEmail',
+          'streetAddress',
+          'internalDispatchNotes',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidTrackingId(data.trackingId) &&
+        data.trackingId == pathTrackingId &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 100 &&
+        data.recipientPhone is string && data.recipientPhone.size() >= 5 && data.recipientPhone.size() <= 32 &&
+        isValidEmail(data.recipientEmail) &&
+        data.streetAddress is string && data.streetAddress.size() >= 5 && data.streetAddress.size() <= 200 &&
+        data.internalDispatchNotes is string && data.internalDispatchNotes.size() <= 500 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, pathUid) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == pathUid &&
+        isValidEmail(data.email) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role is string && data.role in ['super_admin', 'dispatcher'] &&
+        data.active is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotificationSubscription(data, pathSubscriptionId) {
+      return data is map &&
+        data.keys().hasAll([
+          'subscriptionId',
+          'trackingId',
+          'displayTrackingId',
+          'uid',
+          'email',
+          'enabled',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'subscriptionId',
+          'trackingId',
+          'displayTrackingId',
+          'uid',
+          'email',
+          'enabled',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.subscriptionId is string &&
+        data.subscriptionId == pathSubscriptionId &&
+        isValidTrackingId(data.trackingId) &&
+        pathSubscriptionId[0:12] == data.trackingId &&
+        data.displayTrackingId is string &&
+        data.displayTrackingId.size() >= 12 &&
+        data.displayTrackingId.size() <= 14 &&
+        data.displayTrackingId.matches('^[A-Z0-9\\-]{12,14}$') &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isValidEmail(data.email) &&
+        data.email == request.auth.token.email &&
+        data.enabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Non-Sensitive Shipments Collection
+    // -------------------------------------------------------------------------
+    match /shipments/{trackingId} {
+      // Customers may only fetch a single shipment when providing the exact 12-char tracking ID.
+      // Public collection listing/enumeration is strictly prohibited.
+      allow get: if isValidTrackingId(trackingId);
+      allow list: if isBootstrappedAdmin() || (isActiveAdminDoc() && existing().createdByUid == request.auth.uid);
+
+      allow create: if isAdmin() &&
+        isValidTrackingId(trackingId) &&
+        isValidPublicShipment(incoming(), trackingId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if (isBootstrappedAdmin() || (isActiveAdminDoc() && existing().createdByUid == request.auth.uid)) &&
+        isValidTrackingId(trackingId) &&
+        isValidPublicShipment(incoming(), trackingId) &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().displayTrackingId == existing().displayTrackingId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'currentHub',
+            'estimatedDeliveryDate',
+            'milestones',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'originCity',
+            'destinationCity',
+            'serviceTier',
+            'status',
+            'currentHub',
+            'estimatedDeliveryDate',
+            'milestones',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if (isBootstrappedAdmin() || (isActiveAdminDoc() && existing().createdByUid == request.auth.uid)) &&
+        isValidTrackingId(trackingId);
+
+      // -----------------------------------------------------------------------
+      // Strictly Isolated Admin-Only Recipient PII & Internal Details
+      // -----------------------------------------------------------------------
+      match /privateDetails/{detailId} {
+        allow get: if canManageExistingShipment(trackingId) && isValidTrackingId(trackingId) && detailId == 'recipient';
+        allow list: if false;
+
+        allow create: if isAdmin() &&
+          isValidTrackingId(trackingId) &&
+          detailId == 'recipient' &&
+          isValidPrivateDetails(incoming(), trackingId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              exists(/databases/$(database)/documents/shipments/$(trackingId)) &&
+              (isBootstrappedAdmin() || isShipmentOwner(trackingId))
+            ) ||
+            (
+              existsAfter(/databases/$(database)/documents/shipments/$(trackingId)) &&
+              (isBootstrappedAdmin() || isShipmentOwnerAfter(trackingId))
+            )
+          );
+
+        allow update: if canManageExistingShipment(trackingId) &&
+          isValidTrackingId(trackingId) &&
+          detailId == 'recipient' &&
+          isValidPrivateDetails(incoming(), trackingId) &&
+          incoming().trackingId == existing().trackingId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'recipientName',
+            'recipientPhone',
+            'recipientEmail',
+            'streetAddress',
+            'internalDispatchNotes',
+            'updatedByUid',
+            'updatedAt'
+          ]);
+
+        allow delete: if canManageExistingShipment(trackingId) && isValidTrackingId(trackingId) && detailId == 'recipient';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Dispatch Staff Registry (Admin Only)
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isEmailVerified() && isValidId(uid) && (request.auth.uid == uid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming(), uid) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRecord(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'active']);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Owner-Isolated Package Status Email Notification Subscriptions
+    // -------------------------------------------------------------------------
+    match /notificationSubscriptions/{subscriptionId} {
+      allow get: if isEmailVerified() &&
+        isValidSubscriptionIdForUser(subscriptionId, request.auth.uid) &&
+        (resource == null || existing().uid == request.auth.uid);
+
+      allow list: if isEmailVerified() && existing().uid == request.auth.uid;
+
+      allow create: if isEmailVerified() &&
+        isValidSubscriptionIdForUser(subscriptionId, request.auth.uid) &&
+        isValidNotificationSubscription(incoming(), subscriptionId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified() &&
+        isValidSubscriptionIdForUser(subscriptionId, request.auth.uid) &&
+        isValidNotificationSubscription(incoming(), subscriptionId) &&
+        incoming().subscriptionId == existing().subscriptionId &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().displayTrackingId == existing().displayTrackingId &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']);
+
+      allow delete: if isEmailVerified() &&
+        isValidSubscriptionIdForUser(subscriptionId, request.auth.uid) &&
+        existing().uid == request.auth.uid;
+    }
+  }
+}

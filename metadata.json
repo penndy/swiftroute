@@ -1,0 +1,8 @@
+{
+  "name": "SwiftRoute Logistics — Real-Time Commercial Parcel Tracking",
+  "description": "Commercial parcel logistics and real-time order milestone web application with privacy-protected public tracking and authenticated dispatch operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

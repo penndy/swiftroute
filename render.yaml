@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: swiftroute-api
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: bun install --frozen-lockfile && bun run build
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: gen-lang-client-0524454164
+      - key: SQLITE_DB_PATH
+        value: /tmp/swiftroute.db
+      - key: FRONTEND_ORIGINS
+        value: https://swiftroutelogistics.site.je
+      - key: GEMINI_API_KEY
+        sync: false

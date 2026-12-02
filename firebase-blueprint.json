@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "ShipmentPublic": {
+      "title": "ShipmentPublic",
+      "description": "Public, strictly non-sensitive parcel milestone record keyed by a cryptographically random 12-character alphanumeric tracking ID. Contains zero customer PII or street-level GPS coordinates.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{12}$",
+          "description": "Canonical 12-character uppercase alphanumeric SwiftRoute tracking identifier."
+        },
+        "displayTrackingId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 14,
+          "pattern": "^[A-Z0-9-]{12,14}$",
+          "description": "Formatted tracking ID shown in UI (e.g., SR-8X92K4M1P0)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Order Created",
+            "Picked Up",
+            "In Transit at Hub",
+            "Out for Delivery",
+            "Delivered"
+          ],
+          "description": "Current operational parcel milestone stage."
+        },
+        "originCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Public origin city and region only (no street address)."
+        },
+        "destinationCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Public destination city and region only (no street address)."
+        },
+        "currentHub": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Current regional transit hub or city checkpoint."
+        },
+        "estimatedDeliveryDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Estimated delivery date in YYYY-MM-DD format."
+        },
+        "serviceTier": {
+          "type": "string",
+          "enum": [
+            "SwiftRoute Priority Ground",
+            "SwiftRoute Express Air",
+            "SwiftRoute Commercial Freight"
+          ],
+          "description": "SwiftRoute commercial service tier."
+        },
+        "milestones": {
+          "type": "array",
+          "description": "Bounded chronological array (1 to 25 items) of non-sensitive city/hub milestone checkpoints."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated dispatch staff member who created the shipment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": [
+        "trackingId",
+        "displayTrackingId",
+        "status",
+        "originCity",
+        "destinationCity",
+        "currentHub",
+        "estimatedDeliveryDate",
+        "serviceTier",
+        "milestones",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShipmentPrivateDetails": {
+      "title": "ShipmentPrivateDetails",
+      "description": "Strictly isolated recipient PII and internal delivery instructions accessible solely by authenticated admin/dispatch staff.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{12}$",
+          "description": "Parent shipment canonical tracking ID."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full recipient or commercial contact name (admin-only)."
+        },
+        "recipientPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32,
+          "description": "Recipient phone number (admin-only)."
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Recipient email address (admin-only)."
+        },
+        "streetAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200,
+          "description": "Full street-level delivery address and postal code (admin-only)."
+        },
+        "internalDispatchNotes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Internal courier handling notes, dock/gate access codes (admin-only)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated dispatcher who last saved private details."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "trackingId",
+        "recipientName",
+        "recipientPhone",
+        "recipientEmail",
+        "streetAddress",
+        "internalDispatchNotes",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized SwiftRoute Logistics dispatch administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the staff member."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Verified staff email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Staff member display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "dispatcher"],
+          "description": "Administrative access role."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this staff account is actively permitted to dispatch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "active",
+        "createdAt"
+      ]
+    },
+    "NotificationSubscription": {
+      "title": "NotificationSubscription",
+      "description": "Authenticated user opt-in subscription for package status push updates on a specific 12-character tracking ID.",
+      "type": "object",
+      "properties": {
+        "subscriptionId": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9]{12}_[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic composite document ID (<trackingId>_<uid>)."
+        },
+        "trackingId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]{12}$",
+          "description": "Canonical 12-character uppercase alphanumeric tracking ID."
+        },
+        "displayTrackingId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 14,
+          "pattern": "^[A-Z0-9-]{12,14}$",
+          "description": "Formatted tracking ID shown in UI."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the subscribed user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Verified Firebase Auth email address for status updates."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether push email notifications are currently enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last toggle timestamp."
+        }
+      },
+      "required": [
+        "subscriptionId",
+        "trackingId",
+        "displayTrackingId",
+        "uid",
+        "email",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shipments/{trackingId}": {
+      "schema": {
+        "$ref": "#/entities/ShipmentPublic"
+      },
+      "description": "Public non-sensitive shipment milestone documents keyed by 12-character tracking ID."
+    },
+    "/shipments/{trackingId}/privateDetails/{detailId}": {
+      "schema": {
+        "$ref": "#/entities/ShipmentPrivateDetails"
+      },
+      "description": "Admin-only private recipient PII and internal delivery instructions subcollection."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized SwiftRoute Logistics dispatch staff directory."
+    },
+    "/notificationSubscriptions/{subscriptionId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationSubscription"
+      },
+      "description": "Owner-isolated package status email notification subscriptions keyed by <trackingId>_<uid>."
+    }
+  }
+}
